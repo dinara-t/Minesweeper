@@ -1,4 +1,5 @@
 package com.example.GameComponents;
+
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -53,8 +54,23 @@ public class Board {
         return grid[c.row()][c.col()].isRevealed();
     }
 
+    public boolean isFlagged(Coord c) {
+        return grid[c.row()][c.col()].isFlagged();
+    }
+
+    public boolean toggleFlag(Coord c) {
+        if (!inBounds(c)) return false;
+        Cell cell = grid[c.row()][c.col()];
+        if (cell.isRevealed()) return false;
+        cell.toggleFlag();
+        return true;
+    }
+
     public void reveal(Coord c) {
-        grid[c.row()][c.col()].setRevealed(true);
+        if (!inBounds(c)) return;
+        Cell cell = grid[c.row()][c.col()];
+        if (cell.isFlagged()) return;
+        cell.setRevealed(true);
     }
 
     public int adjacentMines(Coord c) {
@@ -69,6 +85,7 @@ public class Board {
         if (!inBounds(start)) return 0;
         if (hasMine(start)) return 0;
         if (isRevealed(start)) return 0;
+        if (isFlagged(start)) return 0;
 
         int startCount = adjacentMines(start);
         if (startCount != 0) {
@@ -88,13 +105,14 @@ public class Board {
             if (!inBounds(cur)) continue;
             if (hasMine(cur)) continue;
             if (isRevealed(cur)) continue;
+            if (isFlagged(cur)) continue;
 
             reveal(cur);
             revealedSafe++;
 
             if (adjacentMines(cur) == 0) {
                 for (Coord n : neighbours8(cur)) {
-                    if (!seen.contains(n) && !hasMine(n) && !isRevealed(n)) {
+                    if (!seen.contains(n) && !hasMine(n) && !isRevealed(n) && !isFlagged(n)) {
                         seen.add(n);
                         q.add(n);
                     }
@@ -145,12 +163,17 @@ public class Board {
             for (int c = 0; c < cols; c++) {
                 grid[r][c].setMine(false);
                 grid[r][c].setRevealed(false);
+                grid[r][c].setFlagged(false);
             }
         }
     }
 
     public void setMineForTest(Coord c, boolean mine) {
         grid[c.row()][c.col()].setMine(mine);
+    }
+
+    public void setFlagForTest(Coord c, boolean flagged) {
+        grid[c.row()][c.col()].setFlagged(flagged);
     }
 
     private void placeMines(Random random) {

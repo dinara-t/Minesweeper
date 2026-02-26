@@ -1,4 +1,3 @@
-
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -68,5 +67,67 @@ public class BoardTest {
         int newly = b.revealWithCascade(new Coord(1, 1));
         assertEquals(1, newly);
         assertTrue(b.isRevealed(new Coord(1, 1)));
+    }
+
+    @Test
+    void flagTogglesOnHiddenCell() {
+        Board b = new Board(3, 3, 0, new Random(1));
+        Coord c = new Coord(1, 1);
+
+        assertFalse(b.isFlagged(c));
+        assertTrue(b.toggleFlag(c));
+        assertTrue(b.isFlagged(c));
+        assertTrue(b.toggleFlag(c));
+        assertFalse(b.isFlagged(c));
+    }
+
+    @Test
+    void cannotFlagARevealedCell() {
+        Board b = new Board(3, 3, 0, new Random(1));
+        Coord c = new Coord(1, 1);
+
+        b.reveal(c);
+        assertTrue(b.isRevealed(c));
+        assertFalse(b.toggleFlag(c));
+        assertFalse(b.isFlagged(c));
+    }
+
+    @Test
+    void revealDoesNothingIfCellIsFlagged() {
+        Board b = new Board(3, 3, 0, new Random(1));
+        Coord c = new Coord(0, 0);
+
+        b.toggleFlag(c);
+        assertTrue(b.isFlagged(c));
+
+        b.reveal(c);
+        assertFalse(b.isRevealed(c));
+    }
+
+    @Test
+    void revealWithCascadeDoesNothingIfStartCellIsFlagged() {
+        Board b = new Board(5, 5, 0, new Random(1));
+        Coord start = new Coord(0, 0);
+
+        b.toggleFlag(start);
+        assertTrue(b.isFlagged(start));
+
+        int newly = b.revealWithCascade(start);
+        assertEquals(0, newly);
+        assertFalse(b.isRevealed(start));
+    }
+
+    @Test
+    void clearingBoardAlsoClearsFlags() {
+        Board b = new Board(3, 3, 0, new Random(1));
+        Coord c = new Coord(2, 2);
+
+        b.toggleFlag(c);
+        assertTrue(b.isFlagged(c));
+
+        b.clearAllForTest();
+        assertFalse(b.isFlagged(c));
+        assertFalse(b.isRevealed(c));
+        assertFalse(b.hasMine(c));
     }
 }

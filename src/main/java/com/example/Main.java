@@ -49,7 +49,9 @@ public class Main {
         int totalSafe = rows * cols - mines;
         int revealedSafe = 0;
 
-        System.out.println("Enter: row col (e.g. 3 7). Type 'quit' to exit.");
+        System.out.println("Enter: row col to reveal (e.g. 3 7)");
+        System.out.println("Or: f row col to flag/unflag (e.g. f 3 7)");
+        System.out.println("Type 'quit' to exit.");
         System.out.println("Grid: " + rows + "x" + cols + ", Mines: " + mines);
 
         while (true) {
@@ -65,16 +67,37 @@ public class Main {
                 return;
             }
 
-            Optional<Coord> coordOpt = parseCoord(trimmed, rows, cols);
-            if (coordOpt.isEmpty()) {
-                System.out.println("Invalid coordinate. Use 'row col'.");
+            ParsedMove move = parseMove(trimmed, rows, cols);
+            if (move == null) {
+                System.out.println("Invalid input. Use 'row col' or 'f row col'.");
                 continue;
             }
 
-            Coord c = coordOpt.get();
+            Coord c = move.coord;
+
+            if (move.isFlag) {
+                if (board.isRevealed(c)) {
+                    System.out.println("Cannot flag a revealed cell.");
+                } else {
+                    board.toggleFlag(c);
+                }
+                continue;
+            }
+
+            // ---- REVEAL LOGIC ----
 
             if (board.isRevealed(c)) {
+                System.out.println("Cell already revealed. Choose another cell.");
                 continue;
+            }
+
+            if (board.isFlagged(c)) {
+                System.out.print("Cell is flagged. Reveal anyway? (y/n): ");
+                String confirm = sc.nextLine().trim().toLowerCase();
+                if (!confirm.equals("y") && !confirm.equals("yes")) {
+                    continue;
+                }
+                board.toggleFlag(c); // remove flag
             }
 
             if (board.hasMine(c)) {
@@ -110,8 +133,11 @@ public class Main {
             line.append(String.format("%-3d ", r));
             for (int c = 0; c < cols; c++) {
                 Coord p = new Coord(r, c);
+
                 if (!board.isRevealed(p)) {
-                    if (revealMines && board.hasMine(p)) {
+                    if (board.isFlagged(p)) {
+                        line.append("[F]");
+                    } else if (revealMines && board.hasMine(p)) {
                         line.append("[*]");
                     } else {
                         line.append("[ ]");
@@ -124,10 +150,32 @@ public class Main {
                         line.append("[").append(n).append("]");
                     }
                 }
+
                 line.append(" ");
             }
             System.out.println(line);
         }
+    }
+
+    private static ParsedMove parseMove(String raw, int rows, int cols) {
+        String[] parts = raw.trim().split("\\s+");
+
+        if (parts.length == 2) {
+            Optional<Coord> c = parseCoord(parts[0] + " " + parts[1], rows, cols);
+            if (c.isEmpty()) return null;
+            return new ParsedMove(false, c.get());
+        }
+
+        if (parts.length == 3) {
+            String cmd = parts[0].toLowerCase();
+            if (!cmd.equals("f") && !cmd.equals("flag")) return null;
+
+            Optional<Coord> c = parseCoord(parts[1] + " " + parts[2], rows, cols);
+            if (c.isEmpty()) return null;
+            return new ParsedMove(true, c.get());
+        }
+
+        return null;
     }
 
     private static Optional<Coord> parseCoord(String raw, int rows, int cols) {
@@ -155,6 +203,16 @@ public class Main {
             return Optional.of(new int[] { r, c, m });
         } catch (Exception e) {
             return Optional.empty();
+        }
+    }
+
+    private static final class ParsedMove {
+        final boolean isFlag;
+        final Coord coord;
+
+        ParsedMove(boolean isFlag, Coord coord) {
+            this.isFlag = isFlag;
+            this.coord = coord;
         }
     }
 }
